@@ -2,11 +2,13 @@ import csv
 import json
 from pathlib import Path
 
-from shapely import make_valid
+from shapely import make_valid, to_wkt
 from shapely.geometry import shape
 
 BASE = Path(__file__).resolve().parent.parent
 FOLDER = BASE / "data" / "raw" / "batas_wilayah"
+
+KOLOM = ["kabupaten_id", "nama_kabupaten", "nama_provinsi", "pulau", "latitude", "longitude", "geometri"]
 
 PROVINSI = {
     "Aceh": ("Aceh", "Sumatra"),
@@ -50,16 +52,17 @@ def main():
         provinsi, pulau = PROVINSI[asal]
         titik = bentuk.representative_point()
         kode = f"{provinsi}-{nama}".upper().replace(" ", "-")
-        baris.append([kode, nama, provinsi, pulau, round(titik.y, 4), round(titik.x, 4)])
+        baris.append([kode, nama, provinsi, pulau, round(titik.y, 4), round(titik.x, 4), to_wkt(bentuk, rounding_precision=5)])
 
     with open(FOLDER / "kabupaten.csv", "w", newline="") as f:
         tulis = csv.writer(f)
-        tulis.writerow(["kabupaten_id", "nama_kabupaten", "nama_provinsi", "pulau", "latitude", "longitude"])
-        tulis.writerows(sorted(baris))
+        tulis.writerow(KOLOM[:-1])
+        tulis.writerows(b[:-1] for b in sorted(baris))
 
+    with open(FOLDER / "kabupaten.jsonl", "w") as f:
+        for b in sorted(baris):
+            f.write(json.dumps(dict(zip(KOLOM, b))) + "\n")
     print("jumlah kabupaten:", len(baris))
-    print("kode unik:", len({b[0] for b in baris}))
-    print([b for b in baris if b[1] == "Pelalawan"])
 
 
 if __name__ == "__main__":
