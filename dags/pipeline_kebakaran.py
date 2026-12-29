@@ -32,4 +32,9 @@ with DAG(
         bash_command=f"cd {PROYEK}/dbt && /home/airflow/dbt_venv/bin/dbt build --profiles-dir . --target-path /tmp/dbt_target",
     )
 
-    [titik_panas, cuaca_udara] >> muat >> dbt_build
+    ekspor_web = BashOperator(
+        task_id="ekspor_web",
+        bash_command=f"cd {PROYEK} && python -m ingestion.ekspor_web",
+    )
+
+    [titik_panas, cuaca_udara] >> muat >> dbt_build >> ekspor_web

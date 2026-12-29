@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Risiko Kebakaran Lahan</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root { --bg:#f6f6f4; --kartu:#fff; --teks:#191919; --redup:#666; --garis:#e0e0de; --laut:#e4ebef; --batas:#fff;
+  --tinggi:#dc3c3d; --sedang:#fbb315; --rendah:#0aac23; --kosong:#a8a8a8; }
+@media (prefers-color-scheme: dark) { :root { --bg:#111; --kartu:#191919; --teks:#efefef; --redup:#9c9c9c;
+  --garis:#303030; --laut:#0f1619; --batas:#191919; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--teks); font:15px/1.5 system-ui, sans-serif; }
+main { max-width:1240px; margin:auto; padding:24px 16px 40px; }
+h1 { font-size:26px; line-height:1.2; margin:0 0 4px; }
+h2 { font-size:16px; margin:0 0 10px; }
+p { margin:0; }
+.redup { color:var(--redup); }
+.jumlah { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0; }
+.jumlah div { background:var(--kartu); border:1px solid var(--garis); border-radius:8px; padding:8px 14px; }
+.jumlah b { font-size:22px; margin-right:6px; }
+.tanda { display:inline-block; width:18px; height:18px; border-radius:4px; margin-right:7px; text-align:center;
+  font:bold 12px/18px system-ui; color:#fff; vertical-align:1px; }
+.titik { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:8px; background:#191919; border:2px solid #fff; box-shadow:0 0 0 1px var(--redup); }
+.Tinggi { background:var(--tinggi); } .Sedang { background:var(--sedang); color:#0b0b0b; }
+.Rendah { background:var(--rendah); } .Data { background:var(--kosong); color:#0b0b0b; }
+.isi { display:grid; grid-template-columns:minmax(0,1fr) 370px; gap:16px; }
+#peta { height:600px; background:var(--laut); border:1px solid var(--garis); border-radius:8px; }
+.kartu { background:var(--kartu); border:1px solid var(--garis); border-radius:8px; padding:16px; margin-bottom:16px; }
+.poin { display:grid; grid-template-columns:1fr auto; gap:2px 10px; margin-top:10px; }
+.batang { grid-column:1/3; height:6px; border-radius:3px; background:var(--garis); }
+.batang i { display:block; height:6px; border-radius:3px; background:var(--redup); }
+.saran { margin-top:14px; padding-top:12px; border-top:1px solid var(--garis); }
+table { width:100%; border-collapse:collapse; }
+td, th { text-align:left; padding:7px 4px; border-top:1px solid var(--garis); font-weight:normal; }
+th { color:var(--redup); border:0; } td:last-child, th:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+td button { all:unset; cursor:pointer; } td button:hover { text-decoration:underline; }
+td button:focus-visible { outline:2px solid; outline-offset:2px; }
+input { width:100%; padding:9px 11px; margin-bottom:8px; font:inherit; color:inherit; background:var(--bg);
+  border:1px solid var(--garis); border-radius:6px; }
+.leaflet-tooltip { background:var(--kartu); color:var(--teks); border-color:var(--garis); }
+.leaflet-container { font:inherit; }
+footer { margin-top:8px; font-size:13px; }
+@media (max-width:860px) { .isi { grid-template-columns:minmax(0,1fr); } #peta { height:400px; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Ke mana tim patroli harus pergi dulu?</h1>
+<p class="redup" id="waktu">Memuat data...</p>
+<div class="jumlah" id="jumlah"></div>
+<div class="isi">
+  <div id="peta" aria-label="Peta risiko per kabupaten"></div>
+  <div>
+    <section class="kartu" id="detail" aria-live="polite"></section>
+    <section class="kartu">
+      <h2>Urutan prioritas</h2>
+      <input id="cari" type="search" placeholder="Cari kabupaten atau provinsi" aria-label="Cari kabupaten atau provinsi">
+      <table><thead><tr><th>Kabupaten</th><th>Skor</th></tr></thead><tbody id="daftar"></tbody></table>
+    </section>
+  </div>
+</div>
+<footer class="redup">
+  Titik panas dari satelit belum tentu kebakaran. Klien dalam proyek ini fiktif, datanya asli.
+  Cuaca dan PM2.5 adalah hasil model, bukan alat ukur di lapangan.<br>
+  Sumber: NASA FIRMS, Open-Meteo, geoBoundaries (BPS dan OCHA, CC BY 3.0 IGO; provinsi ODbL 1.0).
+</footer>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const IKON = { Tinggi:"!", Sedang:"~", Rendah:"✓", "Data belum lengkap":"?" };
+const el = id => document.getElementById(id);
+const warna = s => getComputedStyle(document.documentElement).getPropertyValue(
+  { Tinggi:"--tinggi", Sedang:"--sedang", Rendah:"--rendah" }[s] || "--kosong").trim();
+const aman = t => String(t).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";");
+const angka = n => n == null ? "tidak ada data" : n.toLocaleString("id-ID", { maximumFractionDigits:1 });
+const tanda = s => `<span class="tanda ${s.split(" ")[0]}" aria-hidden="true">${IKON[s]}</span>`;
+
+async function mulai() {
+  const [data, bentuk] = await Promise.all(["risiko.json", "peta.geojson"].map(async f => {
+    const r = await fetch("hasil/" + f, { cache:"no-cache" });
+    if (!r.ok) throw new Error(f);
+    return r.json();
+  }));
+  const semua = data.kabupaten, cari = Object.fromEntries(semua.map(k => [k.kabupaten_id, k]));
+  const hari = (t, tambahan) => new Date(t + "T00:00").toLocaleDateString("id-ID", { day:"numeric", month:"long", year:"numeric", ...tambahan });
+  const tgl = hari(data.tanggal, { weekday:"long" });
+  el("waktu").textContent = `Risiko kebakaran lahan di 210 kabupaten/kota Sumatra dan Kalimantan. Data ${tgl}, diperbarui ${hari(data.diperbarui.slice(0, 10), {})} pukul ${data.diperbarui.slice(11, 16).replace(":", ".")} WIB.`;
+  el("jumlah").innerHTML = Object.keys(IKON).map(s => [s, semua.filter(k => k.status_risiko === s).length])
+    .filter(([s, n]) => n || s !== "Data belum lengkap")
+    .map(([s, n]) => `<div>${tanda(s)}<b>${n}</b>${s}</div>`).join("") + `<div><span class="titik" aria-hidden="true"></span><b>${data.titik_panas.length}</b>Titik panas</div>`;
+
+  const peta = L.map("peta", { zoomSnap:0.25, scrollWheelZoom:false, attributionControl:false });
+  const gaya = f => { const s = cari[f.properties.id]?.status_risiko;
+    return { color:warna0("--batas"), weight:0.7, fillColor:warna(s), fillOpacity:s === "Rendah" ? 0.35 : 0.9 }; };
+  function warna0(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+  const lapis = {}; peta.createPane("titik").style.zIndex = 450;
+  const wilayah = L.geoJSON(bentuk, { style:gaya, onEachFeature(f, l) {
+    const k = cari[f.properties.id]; if (!k) return;
+    lapis[k.kabupaten_id] = l;
+    l.bindTooltip(`<b>${aman(k.nama_kabupaten)}</b><br>${k.status_risiko}, skor ${angka(k.skor_risiko)}`, { sticky:true });
+    l.on("click", () => pilih(k.kabupaten_id));
+  } }).addTo(peta);
+  peta.fitBounds(wilayah.getBounds(), { padding:[8, 8] });
+  data.titik_panas.forEach(t => L.circleMarker([t.latitude, t.longitude],
+    { pane:"titik", radius:4, color:"#fff", weight:1.5, fillColor:"#191919", fillOpacity:1 })
+    .bindTooltip(`Titik panas pukul ${t.jam.replace(":", ".")} WIB, ${angka(t.kekuatan_mw)} MW`).addTo(peta));
+
+  function pilih(id, geser) {
+    const k = cari[id];
+    wilayah.resetStyle(); lapis[id]?.setStyle({ color:warna0("--teks"), weight:2.5 }).bringToFront();
+    if (geser && lapis[id]) peta.fitBounds(lapis[id].getBounds(), { maxZoom:7.5 });
+    const poin = [
+      ["Titik panas", angka(k.jumlah_titik_panas), k.poin_titik_panas, 40],
+      ["Api terkuat", angka(k.kekuatan_maks_mw) + " MW", k.poin_kekuatan, 20],
+      ["Hari tanpa hujan", angka(k.hari_tanpa_hujan), k.poin_kering, 30],
+      ["Asap (PM2.5)", angka(k.pm25_rata) + (k.pm25_rata == null ? "" : " µg/m³"), k.poin_asap, 10]];
+    el("detail").innerHTML = `<h2>${aman(k.nama_kabupaten)}, ${aman(k.nama_provinsi)}</h2>
+      <p>${tanda(k.status_risiko)}<b>${k.status_risiko}</b>${k.skor_risiko == null ? "" : `, skor ${k.skor_risiko} dari 100`}</p>
+      ${poin.map(([n, v, p, m]) => `<div class="poin"><span>${n}: ${v}</span><span class="redup">${p} dari ${m}</span>
+        <div class="batang"><i style="width:${p / m * 100}%"></i></div></div>`).join("")}
+      <p class="saran">${aman(k.saran_tindakan)}.</p>`;
+  }
+  function tampil() {
+    const q = el("cari").value.trim().toLowerCase();
+    const cocok = semua.filter(k => (k.nama_kabupaten + " " + k.nama_provinsi).toLowerCase().includes(q)).slice(0, 10);
+    el("daftar").innerHTML = cocok.map(k => `<tr><td>${tanda(k.status_risiko)}<button data-id="${aman(k.kabupaten_id)}">${aman(k.nama_kabupaten)}</button></td><td>${k.skor_risiko ?? "?"}</td></tr>`).join("")
+      || `<tr><td colspan="2">Tidak ada yang cocok.</td></tr>`;
+  }
+  el("cari").oninput = tampil;
+  el("daftar").onclick = e => { const id = e.target.dataset.id; if (id) pilih(id, true); };
+  tampil(); pilih(semua[0].kabupaten_id);
+}
+mulai().catch(() => { el("waktu").textContent = "Data belum bisa dimuat. Coba muat ulang halaman ini."; });
+</script>
+</body>
+</html>
