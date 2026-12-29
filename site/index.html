@@ -22,7 +22,7 @@ p { margin:0; }
 .jumlah b { font-size:22px; margin-right:6px; }
 .tanda { display:inline-block; width:18px; height:18px; border-radius:4px; margin-right:7px; text-align:center;
   font:bold 12px/18px system-ui; color:#fff; vertical-align:1px; }
-.titik { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:8px; background:#191919; border:2px solid #fff; box-shadow:0 0 0 1px var(--redup); }
+.titik { display:inline-block; width:12px; height:12px; border-radius:50%; margin:0 4px 0 10px; vertical-align:-1px; background:#191919; border:2px solid #fff; box-shadow:0 0 0 1px var(--redup); }
 .Tinggi { background:var(--tinggi); } .Sedang { background:var(--sedang); color:#0b0b0b; }
 .Rendah { background:var(--rendah); } .Data { background:var(--kosong); color:#0b0b0b; }
 .isi { display:grid; grid-template-columns:minmax(0,1fr) 370px; gap:16px; }
@@ -73,6 +73,7 @@ const IKON = { Tinggi:"!", Sedang:"~", Rendah:"✓", "Data belum lengkap":"?" };
 const el = id => document.getElementById(id);
 const warna = s => getComputedStyle(document.documentElement).getPropertyValue(
   { Tinggi:"--tinggi", Sedang:"--sedang", Rendah:"--rendah" }[s] || "--kosong").trim();
+const api = mw => mw >= 50 ? ["#8f1015", 7] : mw >= 10 ? ["#e0453f", 5.5] : ["#f7b3aa", 4];
 const aman = t => String(t).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";");
 const angka = n => n == null ? "tidak ada data" : n.toLocaleString("id-ID", { maximumFractionDigits:1 });
 const tanda = s => `<span class="tanda ${s.split(" ")[0]}" aria-hidden="true">${IKON[s]}</span>`;
@@ -89,7 +90,7 @@ async function mulai() {
   el("waktu").textContent = `Risiko kebakaran lahan di 210 kabupaten/kota Sumatra dan Kalimantan. Data ${tgl}, diperbarui ${hari(data.diperbarui.slice(0, 10), {})} pukul ${data.diperbarui.slice(11, 16).replace(":", ".")} WIB.`;
   el("jumlah").innerHTML = Object.keys(IKON).map(s => [s, semua.filter(k => k.status_risiko === s).length])
     .filter(([s, n]) => n || s !== "Data belum lengkap")
-    .map(([s, n]) => `<div>${tanda(s)}<b>${n}</b>${s}</div>`).join("") + `<div><span class="titik" aria-hidden="true"></span><b>${data.titik_panas.length}</b>Titik panas</div>`;
+    .map(([s, n]) => `<div>${tanda(s)}<b>${n}</b>${s}</div>`).join("") + `<div><b>${data.titik_panas.length}</b>Titik panas <span class="redup"><span class="titik" style="background:#f7b3aa"></span>&lt;10 MW <span class="titik" style="background:#e0453f"></span>10–49 <span class="titik" style="background:#8f1015"></span>50+</span></div>`;
 
   const peta = L.map("peta", { zoomSnap:0.25, scrollWheelZoom:false, attributionControl:false });
   const gaya = f => { const s = cari[f.properties.id]?.status_risiko;
@@ -104,7 +105,7 @@ async function mulai() {
   } }).addTo(peta);
   peta.fitBounds(wilayah.getBounds(), { padding:[8, 8] });
   data.titik_panas.forEach(t => L.circleMarker([t.latitude, t.longitude],
-    { pane:"titik", radius:4, color:"#fff", weight:1.5, fillColor:"#191919", fillOpacity:1 })
+    { pane:"titik", radius:api(t.kekuatan_mw)[1], color:"#fff", weight:1.5, fillColor:api(t.kekuatan_mw)[0], fillOpacity:1 })
     .bindTooltip(`Titik panas pukul ${t.jam.replace(":", ".")} WIB, ${angka(t.kekuatan_mw)} MW`).addTo(peta));
 
   function pilih(id, geser) {
