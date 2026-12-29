@@ -36,13 +36,21 @@ code { font:14px ui-monospace, Menlo, monospace; overflow-wrap:anywhere; }
 .geser output { font-variant-numeric:tabular-nums; }
 #hasil { border-top:1px solid var(--garis); padding-top:14px; font-size:20px; }
 ol { padding-left:22px; } li { margin-bottom:10px; }
+.atas { display:flex; justify-content:space-between; align-items:flex-start; gap:16px 24px; flex-wrap:wrap; }
+.atas > div { flex:1 1 420px; }
+.tombol { display:inline-flex; align-items:center; gap:9px; padding:10px 16px; border-radius:8px; font-weight:600;
+  font-size:15px; line-height:1.3; text-decoration:none; background:var(--teks); color:var(--bg); white-space:nowrap; }
+.tombol:hover { opacity:.86; }
+.tombol:focus-visible { outline:3px solid var(--sedang); outline-offset:2px; }
+.tombol svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 </style>
 </head>
 <body>
 <main>
+<p><a class="tombol" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Kembali ke peta</a></p>
 <h1>Cara membaca peta risiko kebakaran</h1>
 <p>Peta ini menjawab satu pertanyaan: <b>ke mana tim patroli harus pergi dulu?</b> Setiap kabupaten diberi skor 0 sampai 100. Makin tinggi skornya, makin perlu didatangi lebih dulu.</p>
-<p class="redup">Contoh di halaman ini memakai data asli Senin, 28 Desember 2026. <a href="index.html">Kembali ke peta</a></p>
+<p class="redup">Contoh di halaman ini memakai data asli Senin, 28 Desember 2026.</p>
 
 <h2>Arti warna dan titik</h2>
 <div class="gulir"><table>
