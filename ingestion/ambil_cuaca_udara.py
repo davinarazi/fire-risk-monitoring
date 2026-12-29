@@ -28,7 +28,7 @@ SUMBER = {
             "https://historical-forecast-api.open-meteo.com/v1/forecast",
             "https://api.open-meteo.com/v1/forecast",
         ],
-        {"daily": "precipitation_sum,temperature_2m_max", "past_days": 2},
+        {"daily": "precipitation_sum,temperature_2m_max", "past_days": 10},
     ),
 }
 

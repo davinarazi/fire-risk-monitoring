@@ -1,0 +1,11 @@
+fire_risk:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: service-account
+      project: fire-risk-monitoring4
+      dataset: fire_risk
+      location: asia-southeast2
+      keyfile: "{{ env_var('GCP_KEYFILE', '../secrets/gcp-key.json') }}"
+      threads: 4

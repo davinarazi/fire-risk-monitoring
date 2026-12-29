@@ -1,0 +1,36 @@
+version: 2
+
+models:
+  - name: stg_kabupaten
+    columns:
+      - name: kabupaten_id
+        data_tests: [unique, not_null]
+      - name: batas_wilayah
+        data_tests: [not_null]
+
+  - name: stg_titik_panas
+    columns:
+      - name: titik_panas_id
+        data_tests: [unique, not_null]
+      - name: waktu_wib
+        data_tests: [not_null]
+      - name: keyakinan
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["rendah", "sedang", "tinggi"]
+
+  - name: stg_cuaca
+    columns:
+      - name: cuaca_id
+        data_tests: [unique, not_null]
+      - name: hujan_mm
+        data_tests: [not_null]
+
+  - name: stg_kualitas_udara
+    columns:
+      - name: udara_id
+        data_tests: [unique, not_null]
+      - name: pm25
+        data_tests: [not_null]

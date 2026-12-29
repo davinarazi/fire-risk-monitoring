@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: fct_titik_panas
+    columns:
+      - name: titik_panas_id
+        data_tests: [unique, not_null]
+      - name: kabupaten_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_kabupaten')
+                field: kabupaten_id
+
+  - name: mart_risiko_harian
+    columns:
+      - name: status_risiko
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Tinggi", "Sedang", "Rendah", "Data belum lengkap"]

@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: fire_risk
+    tables:
+      - name: raw_titik_panas
+      - name: raw_cuaca
+      - name: raw_kualitas_udara
+      - name: raw_batas_wilayah
