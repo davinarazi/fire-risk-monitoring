@@ -14,9 +14,9 @@ Patrol teams are limited and the area is large. Hotspots, weather, and smoke are
 
 | Status | Score | Suggested action |
 | --- | --- | --- |
-| High | 50 to 100 | Send a patrol today |
-| Medium | 30 to 49 | Add patrols, prepare water and equipment |
-| Low | 0 to 29 | Monitor as usual |
+| High | 60 to 100 | Send a patrol today |
+| Medium | 40 to 59 | Add patrols, prepare water and equipment |
+| Low | 0 to 39 | Monitor as usual |
 
 ## Architecture
 
@@ -44,30 +44,33 @@ Airflow runs two pipelines:
 
 The map also shows a three-day rain forecast, a Google Maps route to each hotspot, and a log of every update with what was new. The forecast is for information only and is not part of the score.
 
-**Stack:** Python, Airflow, Docker, BigQuery, dbt, Leaflet, GitHub Actions. Running cost: Rp0.
+**Stack:** Python, Airflow, Docker, BigQuery, dbt, Spark, Leaflet, GitHub Actions. Running cost: Rp0.
 
 ## Risk score
 
 | Signal | Points |
 | --- | --- |
-| Hotspots in the regency that day | 0, 20 (1 to 9), 40 (10 or more) |
-| Strongest fire, in megawatts | 0, 10 (10 to below 50), 20 (50 or more) |
-| Consecutive days with less than 1 mm of rain | 0, 15 (3 to 6), 30 (7 or more) |
-| Average PM2.5 | 0, 10 (55 µg/m³ or more) |
+| Hotspots in the last three days | 0, 20 (1 to 2), 35 (3 to 4), 45 (5 to 9), 55 (10 to 19), 65 (20 to 49), 80 (50 or more) |
+| Strongest fire that day, in megawatts | 0, 5 (10 to below 50), 10 (50 or more) |
+| Consecutive days with less than 1 mm of rain | 0, 5 (3 to 6), 10 (7 or more) |
 
-If a source is missing, the regency is marked as incomplete instead of low risk.
+PM2.5 is shown on the map but not scored, because it did not improve the result. If hotspot or rain data is missing, the regency is marked as incomplete instead of low risk.
 
 ### Does it work?
 
-I tested the rule on 1,000 random province-days from 2023 to 2025. The question was whether a High score is followed by at least 10 hotspots in the next three days.
+My first rule was only tested per province. When I tested it per regency, a High score caught just 26% of events, so I rebuilt it.
 
-| | High score (50+) | Always predicting "no fire" |
-| --- | --- | --- |
-| Accuracy | 86% | 85% |
-| Events caught (recall) | 62% | 0% |
-| Correct warnings (precision) | 53% | n/a |
+Spark turns 227 million hourly rain and PM2.5 values and 524,000 hotspots into 260,000 regency-days, from August 2022 to December 2025. I set the new points using data up to 2024, then tested them on 2025. An event means at least 10 vegetation hotspots in the regency within the next three days.
 
-Accuracy alone is misleading here, because most days have no event. The test was done at province level. The thresholds have **not** been validated at regency level yet, which is the next step.
+| Test year 2025 | Events caught (recall) | Correct warnings (precision) | High regencies per day |
+| --- | --- | --- | --- |
+| First rule, High from 50 | 26% | 52% | 3.6 |
+| **Current rule, High from 60** | **39%** | **49%** | **5.8** |
+| Current rule, Medium and High together | 66% | 26% | 18.6 |
+
+Accuracy is not used here, because most days have no event and always predicting "no fire" would look good. The rule still misses many events, mostly in regencies with no recent hotspots.
+
+To reproduce it, install `requirements-spark.txt` in its own environment (Java 17 is needed) and download the yearly NOAA-20 files for Indonesia from [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/country/) to `data/historis/titik_panas/`. Then run the modules in `spark_jobs/` in this order: `panas_harian`, `unduh_grid`, `cuaca_harian`, `uji_skor`.
 
 ## Data model
 
@@ -128,9 +131,9 @@ You need Python 3.12, Docker, a free [NASA FIRMS key](https://firms.modaps.eosdi
 
 - [x] Daily pipeline, risk score, and public map
 - [x] Hourly hotspot check
-- [ ] Historical backtest per regency with Spark
+- [x] Historical backtest per regency with Spark
 - [ ] Monthly trend dashboard in Looker Studio
-- [ ] Machine learning model, used only if it beats the rule-based score
+- [ ] Machine learning probability next to the score (a first trial beat the rule by a small margin)
 
 ## Data sources
 

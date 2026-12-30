@@ -194,15 +194,15 @@ async function mulai() {
     wilayah.resetStyle(); lapis[id]?.setStyle({ color:warna0("--teks"), weight:2.5 }).bringToFront();
     if (geser && lapis[id]) peta.fitBounds(lapis[id].getBounds(), { maxZoom:7.5 });
     const poin = [
-      ["Titik panas", angka(k.jumlah_titik_panas), k.poin_titik_panas, 40],
-      ["Api terkuat", angka(k.kekuatan_maks_mw) + " MW", k.poin_kekuatan, 20],
-      ["Hari tanpa hujan", angka(k.hari_tanpa_hujan), k.poin_kering, 30],
-      ["Asap (PM2.5)", angka(k.pm25_rata) + (k.pm25_rata == null ? "" : " µg/m³"), k.poin_asap, 10]];
+      ["Titik panas 3 hari terakhir", angka(k.jumlah_titik_3_hari ?? k.jumlah_titik_panas), k.poin_titik_panas, 80],
+      ["Api terkuat", angka(k.kekuatan_maks_mw) + " MW", k.poin_kekuatan, 10],
+      ["Hari tanpa hujan", angka(k.hari_tanpa_hujan), k.poin_kering, 10]];
     const ramalan = (k.prakiraan_hujan || []).filter(h => h.tanggal > kini);
     el("detail").innerHTML = `<h2>${aman(k.nama_kabupaten)}, ${aman(k.nama_provinsi)}</h2>
       <p>${tanda(k.status_risiko)}<b>${k.status_risiko}</b>${k.skor_risiko == null ? "" : `, skor ${k.skor_risiko} dari 100`}</p>
       ${poin.map(([n, v, p, m]) => `<div class="poin"><span>${n}: ${v}</span><span class="redup">${p} dari ${m}</span>
         <div class="batang"><i style="width:${p / m * 100}%"></i></div></div>`).join("")}
+      <div class="poin"><span>Asap (PM2.5): ${angka(k.pm25_rata)}${k.pm25_rata == null ? "" : " µg/m³"}</span><span class="redup">hanya informasi</span></div>
       <p class="saran">${aman(k.saran_tindakan)}.</p>${ramalan.length ? `<div class="saran">Prakiraan hujan
         <div class="hujan">${ramalan.map(h => `<div><span class="redup">${hari(h.tanggal, { weekday:"short", month:undefined, year:undefined }).replace(",", "")}</span><b>${h.hujan_mm == null ? "?" : angka(h.hujan_mm) + " mm"}</b><span class="redup">${sebutan(h.hujan_mm)}</span></div>`).join("")}</div>
         <p class="redup" style="margin-top:8px; font-size:13px">Hanya informasi, belum masuk skor.</p></div>` : ""}${belumMasuk && jumlahBaru[id]

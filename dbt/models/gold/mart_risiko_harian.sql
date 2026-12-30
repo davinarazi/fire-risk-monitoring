@@ -19,7 +19,7 @@ gabung as (
         coalesce(p.kekuatan_maks, 0) as kekuatan_maks_mw,
         k.hari_tanpa_hujan,
         k.pm25_rata,
-        h.tanggal is not null and k.hari_tanpa_hujan is not null and k.pm25_rata is not null as lengkap
+        h.tanggal is not null and k.hari_tanpa_hujan is not null as lengkap
     from {{ ref('fct_kondisi_harian') }} as k
     left join panas as p
         on k.tanggal = p.tanggal and k.kabupaten_id = p.kabupaten_id
@@ -28,20 +28,38 @@ gabung as (
     where k.tanggal >= (select min(tanggal) from hari_terpantau)
 ),
 
+tiga_hari as (
+    select
+        *,
+        sum(jumlah_titik_panas) over (
+            partition by kabupaten_id
+            order by tanggal
+            rows between 2 preceding and current row
+        ) as jumlah_titik_3_hari
+    from gabung
+),
+
 poin as (
     select
         *,
-        case when jumlah_titik_panas >= 10 then 40 when jumlah_titik_panas >= 1 then 20 else 0 end as poin_titik_panas,
-        case when kekuatan_maks_mw >= 50 then 20 when kekuatan_maks_mw >= 10 then 10 else 0 end as poin_kekuatan,
-        case when hari_tanpa_hujan >= 7 then 30 when hari_tanpa_hujan >= 3 then 15 else 0 end as poin_kering,
-        case when pm25_rata >= 55 then 10 else 0 end as poin_asap
-    from gabung
+        case
+            when jumlah_titik_3_hari >= 50 then 80
+            when jumlah_titik_3_hari >= 20 then 65
+            when jumlah_titik_3_hari >= 10 then 55
+            when jumlah_titik_3_hari >= 5 then 45
+            when jumlah_titik_3_hari >= 3 then 35
+            when jumlah_titik_3_hari >= 1 then 20
+            else 0
+        end as poin_titik_panas,
+        case when kekuatan_maks_mw >= 50 then 10 when kekuatan_maks_mw >= 10 then 5 else 0 end as poin_kekuatan,
+        case when hari_tanpa_hujan >= 7 then 10 when hari_tanpa_hujan >= 3 then 5 else 0 end as poin_kering
+    from tiga_hari
 ),
 
 skor as (
     select
         *,
-        if(lengkap, poin_titik_panas + poin_kekuatan + poin_kering + poin_asap, null) as skor_risiko
+        if(lengkap, poin_titik_panas + poin_kekuatan + poin_kering, null) as skor_risiko
     from poin
 ),
 
@@ -50,8 +68,8 @@ nilai as (
         *,
         case
             when skor_risiko is null then 'Data belum lengkap'
-            when skor_risiko >= 50 then 'Tinggi'
-            when skor_risiko >= 30 then 'Sedang'
+            when skor_risiko >= 60 then 'Tinggi'
+            when skor_risiko >= 40 then 'Sedang'
             else 'Rendah'
         end as status_risiko
     from skor
@@ -61,13 +79,13 @@ select
     tanggal,
     kabupaten_id,
     jumlah_titik_panas,
+    jumlah_titik_3_hari,
     kekuatan_maks_mw,
     hari_tanpa_hujan,
     pm25_rata,
     poin_titik_panas,
     poin_kekuatan,
     poin_kering,
-    poin_asap,
     skor_risiko,
     status_risiko,
     case status_risiko

@@ -27,9 +27,6 @@ code { font:14px ui-monospace, Menlo, monospace; overflow-wrap:anywhere; }
   font:bold 12px/18px system-ui; color:#fff; }
 .Tinggi { background:var(--tinggi); } .Sedang { background:var(--sedang); color:#0b0b0b; } .Rendah { background:var(--rendah); }
 .titik { display:inline-block; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px var(--redup); margin-right:8px; vertical-align:-2px; }
-.api { display:grid; grid-template-columns:52px 1fr 84px; gap:8px 12px; align-items:center; margin:16px 0; }
-.api i { display:block; height:14px; border-radius:0 4px 4px 0; }
-.api b { white-space:nowrap; min-width:80px; text-align:right; font-variant-numeric:tabular-nums; font-weight:normal; }
 .kotak { background:var(--kartu); border:1px solid var(--garis); border-radius:8px; padding:18px; }
 .geser { display:grid; grid-template-columns:1fr auto; gap:2px 12px; margin-bottom:12px; }
 .geser input { grid-column:1/3; width:100%; accent-color:var(--redup); }
@@ -50,51 +47,53 @@ ol { padding-left:22px; } li { margin-bottom:10px; }
 <p><a class="tombol" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Kembali ke peta</a></p>
 <h1>Cara membaca peta risiko kebakaran</h1>
 <p>Peta ini menjawab satu pertanyaan: <b>ke mana tim patroli harus pergi dulu?</b> Setiap kabupaten diberi skor 0 sampai 100. Makin tinggi skornya, makin perlu didatangi lebih dulu.</p>
-<p class="redup">Contoh di halaman ini memakai data asli Senin, 28 Desember 2026.</p>
 
 <h2>Arti warna dan titik</h2>
 <div class="gulir"><table>
 <tr><th>Di peta</th><th>Artinya</th></tr>
-<tr><td><span class="tanda Tinggi">!</span>Wilayah merah</td><td>Tinggi, skor 50 ke atas. Kirim tim patroli hari ini.</td></tr>
-<tr><td><span class="tanda Sedang">~</span>Wilayah kuning</td><td>Sedang, skor 30 sampai 49. Tambah patroli, siapkan air dan alat.</td></tr>
-<tr><td><span class="tanda Rendah">✓</span>Wilayah hijau</td><td>Rendah, skor di bawah 30. Pantau seperti biasa.</td></tr>
+<tr><td><span class="tanda Tinggi">!</span>Wilayah merah</td><td>Tinggi, skor 60 ke atas. Kirim tim patroli hari ini.</td></tr>
+<tr><td><span class="tanda Sedang">~</span>Wilayah kuning</td><td>Sedang, skor 40 sampai 59. Tambah patroli, siapkan air dan alat.</td></tr>
+<tr><td><span class="tanda Rendah">✓</span>Wilayah hijau</td><td>Rendah, skor di bawah 40. Pantau seperti biasa.</td></tr>
 <tr><td><span class="titik" style="width:12px;height:12px;background:#f7b3aa"></span>Titik merah muda</td><td>Panas yang terlihat satelit, kekuatannya di bawah 10 MW.</td></tr>
 <tr><td><span class="titik" style="width:15px;height:15px;background:#e0453f"></span>Titik merah</td><td>Kekuatannya 10 sampai di bawah 50 MW.</td></tr>
 <tr><td><span class="titik" style="width:18px;height:18px;background:#8f1015"></span>Titik merah tua</td><td>Kekuatannya 50 MW ke atas.</td></tr>
 </table></div>
 <p>Warna wilayah menunjukkan <b>skor kabupaten</b>. Warna titik menunjukkan <b>kekuatan satu api</b>. MW (megawatt) adalah besarnya panas yang dipancarkan, jadi makin besar angkanya, makin kuat apinya.</p>
 
-<h2>Contoh: kenapa Kutai Timur skornya 30?</h2>
-<p>Pada 28 Desember, satelit melihat 6 titik panas di Kutai Timur. Kekuatannya:</p>
-<div class="api" id="api"></div>
-<p>Yang dipakai untuk skor adalah <b>jumlah titiknya</b> (6) dan <b>titik terkuatnya</b> (23,93 MW). Lalu ditambah cuaca dan asap:</p>
+<h2>Contoh hitungan</h2>
+<p>Misalnya di satu kabupaten satelit melihat 12 titik panas selama 3 hari terakhir. Api terkuat hari ini 23 MW, dan sudah 4 hari tidak hujan.</p>
 <div class="gulir"><table>
 <tr><th>Ukuran</th><th>Nilai</th><th>Aturan yang kena</th><th class="n">Poin</th></tr>
-<tr><td>Titik panas</td><td>6 titik</td><td>1 sampai 9 titik</td><td class="n">20</td></tr>
-<tr><td>Api terkuat</td><td>23,93 MW</td><td>10 sampai di bawah 50 MW</td><td class="n">10</td></tr>
-<tr><td>Hari tanpa hujan</td><td>0 hari</td><td>0 sampai 2 hari</td><td class="n">0</td></tr>
-<tr><td>Asap (PM2.5)</td><td>7,7 µg/m³</td><td>di bawah 55</td><td class="n">0</td></tr>
-<tr class="total"><td colspan="3">Total: <span class="tanda Sedang" style="margin-left:6px">~</span>Sedang</td><td class="n">30</td></tr>
+<tr><td>Titik panas 3 hari terakhir</td><td>12 titik</td><td>10 sampai 19 titik</td><td class="n">55</td></tr>
+<tr><td>Api terkuat</td><td>23 MW</td><td>10 sampai di bawah 50 MW</td><td class="n">5</td></tr>
+<tr><td>Hari tanpa hujan</td><td>4 hari</td><td>3 sampai 6 hari</td><td class="n">5</td></tr>
+<tr class="total"><td colspan="3">Total: <span class="tanda Tinggi" style="margin-left:6px">!</span>Tinggi</td><td class="n">65</td></tr>
 </table></div>
-<p>Artinya, ada api yang cukup kuat, tapi hari itu hujan. Lahan basah membuat api lebih sulit menyebar, jadi statusnya Sedang, bukan Tinggi.</p>
+<p>Kenapa 3 hari? Awan bisa menutupi api di satu hari, jadi melihat 3 hari lebih bisa dipercaya daripada 1 hari.</p>
 
 <h2>Semua aturan poin</h2>
 <div class="gulir"><table>
-<tr><th>Ukuran</th><th>Poin rendah</th><th>Poin tengah</th><th>Poin penuh</th></tr>
-<tr><td>Titik panas</td><td>0 titik = 0</td><td>1 sampai 9 = 20</td><td>10 ke atas = 40</td></tr>
-<tr><td>Api terkuat</td><td>di bawah 10 MW = 0</td><td>10 sampai di bawah 50 = 10</td><td>50 MW ke atas = 20</td></tr>
-<tr><td>Hari tanpa hujan</td><td>0 sampai 2 = 0</td><td>3 sampai 6 = 15</td><td>7 ke atas = 30</td></tr>
-<tr><td>Asap (PM2.5)</td><td>di bawah 55 = 0</td><td>tidak ada</td><td>55 ke atas = 10</td></tr>
+<tr><th>Titik panas 3 hari terakhir</th><th class="n">Poin</th></tr>
+<tr><td>0 titik</td><td class="n">0</td></tr>
+<tr><td>1 sampai 2</td><td class="n">20</td></tr>
+<tr><td>3 sampai 4</td><td class="n">35</td></tr>
+<tr><td>5 sampai 9</td><td class="n">45</td></tr>
+<tr><td>10 sampai 19</td><td class="n">55</td></tr>
+<tr><td>20 sampai 49</td><td class="n">65</td></tr>
+<tr><td>50 ke atas</td><td class="n">80</td></tr>
 </table></div>
-<p>Hujan di bawah 1 mm dianggap tidak hujan. Titik dengan keyakinan rendah tidak dihitung, karena bisa jadi cuma pantulan matahari.</p>
+<div class="gulir"><table>
+<tr><th>Ukuran</th><th>0 poin</th><th>5 poin</th><th>10 poin</th></tr>
+<tr><td>Api terkuat</td><td>di bawah 10 MW</td><td>10 sampai di bawah 50 MW</td><td>50 MW ke atas</td></tr>
+<tr><td>Hari tanpa hujan</td><td>0 sampai 2 hari</td><td>3 sampai 6 hari</td><td>7 hari ke atas</td></tr>
+</table></div>
+<p>Hujan di bawah 1 mm dianggap tidak hujan. Titik dengan keyakinan rendah tidak dihitung, karena bisa jadi cuma pantulan matahari. Asap (PM2.5) tetap ditampilkan, tapi tidak dihitung: waktu diuji, asap tidak membuat skor lebih tepat.</p>
 
 <h2>Coba hitung sendiri</h2>
-<p>Angka awalnya Kutai Timur. Geser "Hari tanpa hujan" ke 7: api yang sama langsung menjadi Tinggi karena lahannya kering.</p>
 <div class="kotak">
-  <label class="geser"><span>Titik panas</span><output id="o1"></output><input id="g1" type="range" min="0" max="20" value="6"></label>
-  <label class="geser"><span>Api terkuat</span><output id="o2"></output><input id="g2" type="range" min="0" max="80" value="24"></label>
-  <label class="geser"><span>Hari tanpa hujan</span><output id="o3"></output><input id="g3" type="range" min="0" max="14" value="0"></label>
-  <label class="geser"><span>Asap (PM2.5)</span><output id="o4"></output><input id="g4" type="range" min="0" max="120" value="8"></label>
+  <label class="geser"><span>Titik panas 3 hari terakhir</span><output id="o1"></output><input id="g1" type="range" min="0" max="60" value="12"></label>
+  <label class="geser"><span>Api terkuat</span><output id="o2"></output><input id="g2" type="range" min="0" max="80" value="23"></label>
+  <label class="geser"><span>Hari tanpa hujan</span><output id="o3"></output><input id="g3" type="range" min="0" max="14" value="4"></label>
   <div id="hasil" aria-live="polite"></div>
 </div>
 
@@ -111,7 +110,7 @@ ol { padding-left:22px; } li { margin-bottom:10px; }
 <ol>
 <li><b>Diambil</b> pukul 05.30 dan 17.00 WIB oleh Airflow, lalu disimpan apa adanya di tabel <code>raw_</code>.</li>
 <li><b>Dibersihkan</b> di tabel <code>stg_</code>: jam UTC diubah ke WIB, baris dobel dibuang, dan setiap titik dicocokkan ke kabupatennya. Titik di luar 210 kabupaten dibuang.</li>
-<li><b>Dihitung</b> di tabel <code>mart_risiko_harian</code>: empat ukuran tadi diubah menjadi poin, dijumlahkan, lalu diberi status.</li>
+<li><b>Dihitung</b> di tabel <code>mart_risiko_harian</code>: tiga ukuran tadi diubah menjadi poin, dijumlahkan, lalu diberi status.</li>
 <li><b>Ditampilkan</b> di peta. Laporan pagi memakai data kemarin yang sudah lengkap. Laporan sore memakai data hari ini.</li>
 </ol>
 
@@ -119,25 +118,22 @@ ol { padding-left:22px; } li { margin-bottom:10px; }
 <ul>
 <li>Titik panas belum tentu kebakaran lahan. Bisa juga cerobong pabrik, dan api yang tertutup awan bisa tidak terlihat.</li>
 <li>Hijau berarti risikonya rendah menurut data, bukan jaminan aman.</li>
-<li>Batas 50 diuji pada 1.000 contoh hari tahun 2023 sampai 2025 di tingkat <b>provinsi</b>. Skor ini menangkap 62% kejadian, dan 53% peringatannya terbukti. Pengujian di tingkat kabupaten belum dilakukan.</li>
-<li>Kalau data cuaca atau asap gagal diambil, wilayahnya abu-abu dengan tulisan "Data belum lengkap", bukan hijau.</li>
+<li>Aturan ini disusun dari data 2022 sampai 2024, lalu diuji pada tahun 2025 di 210 kabupaten. Status Tinggi menangkap 39% kejadian, dan 49% tandanya terbukti. Kejadian berarti ada 10 titik panas atau lebih dalam 3 hari berikutnya. Jadi masih banyak yang bisa lolos.</li>
+<li>Kalau data titik panas atau hujan gagal diambil, wilayahnya abu-abu dengan tulisan "Data belum lengkap", bukan hijau.</li>
 </ul>
 <p class="redup">Klien dalam proyek ini fiktif, datanya asli.</p>
 </main>
 <script>
 const el = id => document.getElementById(id);
-el("api").innerHTML = [23.93, 14.56, 3.76, 3.43, 3.24, 3.02].map((n, i) =>
-  `<span class="redup">Titik ${i + 1}</span><i style="width:${n / 24 * 100}%;background:${n >= 10 ? "#e0453f" : "#f7b3aa"}"></i><b>${n.toLocaleString("id-ID")} MW</b>`).join("");
+const nilai = (x, aturan) => (aturan.find(([batas]) => x >= batas) || [0, 0])[1];
 function hitung() {
-  const [t, a, h, p] = [1, 2, 3, 4].map(i => +el("g" + i).value);
-  const poin = [t >= 10 ? 40 : t >= 1 ? 20 : 0, a >= 50 ? 20 : a >= 10 ? 10 : 0, h >= 7 ? 30 : h >= 3 ? 15 : 0, p >= 55 ? 10 : 0];
-  [`${t} titik`, `${a} MW`, `${h} hari`, `${p} µg/m³`].forEach((x, i) => el("o" + (i + 1)).textContent = `${x}, ${poin[i]} poin`);
-  const skor = poin.reduce((x, y) => x + y), s = skor >= 50 ? "Tinggi" : skor >= 30 ? "Sedang" : "Rendah";
+  const [t, a, h] = [1, 2, 3].map(i => +el("g" + i).value);
+  const poin = [nilai(t, [[50, 80], [20, 65], [10, 55], [5, 45], [3, 35], [1, 20]]), nilai(a, [[50, 10], [10, 5]]), nilai(h, [[7, 10], [3, 5]])];
+  [`${t} titik`, `${a} MW`, `${h} hari`].forEach((x, i) => el("o" + (i + 1)).textContent = `${x}, ${poin[i]} poin`);
+  const skor = poin.reduce((x, y) => x + y), s = skor >= 60 ? "Tinggi" : skor >= 40 ? "Sedang" : "Rendah";
   el("hasil").innerHTML = `${poin.join(" + ")} = <b>${skor}</b> <span class="tanda ${s}" style="margin-left:8px">${{ Tinggi:"!", Sedang:"~", Rendah:"✓" }[s]}</span><b>${s}</b>`;
 }
 document.querySelectorAll("input").forEach(i => i.oninput = hitung);
-el("g1").addEventListener("input", () => { if (el("g1").value === "0") el("g2").value = 0; hitung(); });
-el("g2").addEventListener("input", () => { if (el("g2").value > 0 && el("g1").value === "0") el("g1").value = 1; hitung(); });
 hitung();
 </script>
 </body>
