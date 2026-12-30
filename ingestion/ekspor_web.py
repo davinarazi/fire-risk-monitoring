@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 
 from google.cloud import bigquery
 
+from utils.github_data import unggah
 from utils.logger import get_logger
 
 BASE = Path(__file__).resolve().parent.parent
@@ -48,13 +49,15 @@ def main():
     """, tanggal)
 
     TUJUAN.parent.mkdir(parents=True, exist_ok=True)
-    TUJUAN.write_text(json.dumps({
+    isi = json.dumps({
         "tanggal": tanggal.isoformat(),
         "diperbarui": sekarang.isoformat(timespec="minutes"),
         "kabupaten": risiko,
         "titik_panas": titik,
-    }, ensure_ascii=False))
+    }, ensure_ascii=False)
+    TUJUAN.write_text(isi)
     log.info("%s kabupaten dan %s titik panas untuk %s", len(risiko), len(titik), tanggal)
+    unggah(TUJUAN.name, isi, f"Update risk data for {tanggal}")
 
 
 if __name__ == "__main__":

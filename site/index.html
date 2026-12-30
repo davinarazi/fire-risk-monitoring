@@ -50,6 +50,14 @@ footer { margin-top:8px; font-size:13px; }
 .tombol:hover { opacity:.86; }
 .tombol:focus-visible { outline:3px solid var(--sedang); outline-offset:2px; }
 .tombol svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+#siaga:empty { display:none; }
+#siaga { margin:16px 0 0; padding:12px 16px; border-radius:8px; background:var(--kartu); border:1px solid var(--garis); }
+#siaga.ada { border:2px solid var(--tinggi); }
+#siaga button { all:unset; cursor:pointer; font-weight:600; text-decoration:underline; }
+#siaga button:focus-visible { outline:2px solid; outline-offset:2px; }
+.baru { background:none; border-color:var(--teks); box-shadow:none; }
+.leaflet-control-layers input { width:auto; margin:0 7px 0 0; padding:0; vertical-align:-1px; }
+.leaflet-control-layers { background:var(--kartu) !important; color:var(--teks) !important; }
 </style>
 </head>
 <body>
@@ -61,6 +69,7 @@ footer { margin-top:8px; font-size:13px; }
   </div>
   <a class="tombol" href="penjelasan.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.500 3 4.500V18c4 0 7 .5 9 2 2-1.500 5-2 9-2V4.500c-4 0-7 .5-9 2zM12 6.500V20"/></svg>Cara membaca peta</a>
 </header>
+<p id="siaga" aria-live="polite"></p>
 <div class="jumlah" id="jumlah"></div>
 <div class="isi">
   <div id="peta" aria-label="Peta risiko per kabupaten"></div>
@@ -74,6 +83,7 @@ footer { margin-top:8px; font-size:13px; }
   </div>
 </div>
 <footer class="redup">
+  Skor diperbarui sekitar 05.30 dan 17.00 WIB. Titik panas hari ini dicek tiap jam, tapi satelit hanya lewat sekitar dua kali sehari, jadi peta ini bukan alarm kebakaran.<br>
   Titik panas dari satelit belum tentu kebakaran. Klien dalam proyek ini fiktif, datanya asli.
   Cuaca dan PM2.5 adalah hasil model, bukan alat ukur di lapangan.<br>
   Sumber: NASA FIRMS, Open-Meteo, geoBoundaries (BPS dan OCHA, CC BY 3.0 IGO; provinsi ODbL 1.0).
@@ -90,12 +100,21 @@ const aman = t => String(t).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";"
 const angka = n => n == null ? "tidak ada data" : n.toLocaleString("id-ID", { maximumFractionDigits:1 });
 const tanda = s => `<span class="tanda ${s.split(" ")[0]}" aria-hidden="true">${IKON[s]}</span>`;
 
+const DATA = "https://raw.githubusercontent.com/davinarazi/fire-risk-monitoring/data/";
+async function ambil(url) {
+  const r = await fetch(url, { cache:"no-cache" });
+  if (!r.ok) throw new Error(url);
+  return r.json();
+}
+const ambilHasil = nama => location.hostname === "localhost"
+  ? ambil("hasil/" + nama) : ambil(DATA + nama).catch(() => ambil("hasil/" + nama));
+
 async function mulai() {
-  const [data, bentuk] = await Promise.all(["risiko.json", "peta.geojson"].map(async f => {
-    const r = await fetch("hasil/" + f, { cache:"no-cache" });
-    if (!r.ok) throw new Error(f);
-    return r.json();
-  }));
+  const [data, bentuk, cek] = await Promise.all([ambilHasil("risiko.json"), ambil("hasil/peta.geojson"),
+    ambilHasil("titik_hari_ini.json").catch(() => null)]);
+  const kini = new Date().toLocaleDateString("en-CA", { timeZone:"Asia/Jakarta" });
+  const baru = cek && cek.tanggal === kini ? cek.titik_panas : [], belumMasuk = data.tanggal !== kini;
+  const jumlahBaru = {}; baru.forEach(t => jumlahBaru[t.kabupaten_id] = (jumlahBaru[t.kabupaten_id] || 0) + 1);
   const semua = data.kabupaten, cari = Object.fromEntries(semua.map(k => [k.kabupaten_id, k]));
   const hari = (t, tambahan) => new Date(t + "T00:00").toLocaleDateString("id-ID", { day:"numeric", month:"long", year:"numeric", ...tambahan });
   const tgl = hari(data.tanggal, { weekday:"long" });
@@ -116,9 +135,26 @@ async function mulai() {
     l.on("click", () => pilih(k.kabupaten_id));
   } }).addTo(peta);
   peta.fitBounds(wilayah.getBounds(), { padding:[8, 8] });
-  data.titik_panas.forEach(t => L.circleMarker([t.latitude, t.longitude],
-    { pane:"titik", radius:api(t.kekuatan_mw)[1], color:"#fff", weight:1.5, fillColor:api(t.kekuatan_mw)[0], fillOpacity:1 })
-    .bindTooltip(`Titik panas pukul ${t.jam.replace(":", ".")} WIB, ${angka(t.kekuatan_mw)} MW`).addTo(peta));
+  const lapisTitik = (titik, garis, tebal, kata) => L.layerGroup(titik.map(t => L.circleMarker([t.latitude, t.longitude],
+    { pane:"titik", radius:api(t.kekuatan_mw)[1], color:garis, weight:tebal, fillColor:api(t.kekuatan_mw)[0], fillOpacity:1 })
+    .bindTooltip(`Titik panas ${kata} pukul ${t.jam.replace(":", ".")} WIB, ${angka(t.kekuatan_mw)} MW`))).addTo(peta);
+  const pendek = hari(data.tanggal, { month:"short", year:undefined });
+  if (cek && cek.tanggal === kini) {
+    const pilihan = {};
+    if (belumMasuk) pilihan[`Titik ${pendek} (dasar skor)`] = lapisTitik(data.titik_panas, "#fff", 1.5, pendek);
+    pilihan["Titik hari ini"] = lapisTitik(baru, warna0("--teks"), 2.5, "hari ini");
+    L.control.layers(null, pilihan, { collapsed:false, position:"bottomleft" }).addTo(peta);
+  } else lapisTitik(data.titik_panas, "#fff", 1.5, pendek);
+  if (cek) {
+    const banyak = belumMasuk ? Object.entries(jumlahBaru).filter(([id, n]) => n >= 10 && cari[id]).sort((a, b) => b[1] - a[1]) : [];
+    const jam = cek.dicek.slice(11, 16).replace(":", ".");
+    el("siaga").className = banyak.length ? "ada" : "";
+    el("siaga").innerHTML = cek.tanggal !== kini
+      ? `Titik panas hari ini belum dicek. Terakhir dicek ${hari(cek.tanggal, {})} pukul ${jam} WIB.`
+      : (banyak.length ? `⚠️ <b>Banyak titik panas baru hari ini:</b> ${banyak.map(([id, n]) => `<button data-id="${aman(id)}">${aman(cari[id].nama_kabupaten)}</button> (${n} titik)`).join(", ")}. Belum masuk skor.<br>` : "")
+        + `<span class="titik baru" style="margin-left:0"></span> <b>${baru.length}</b> titik panas hari ini, terakhir dicek pukul ${jam} WIB.`;
+    el("siaga").onclick = e => { const id = e.target.dataset.id; if (id) pilih(id, true); };
+  }
 
   function pilih(id, geser) {
     const k = cari[id];
@@ -133,7 +169,8 @@ async function mulai() {
       <p>${tanda(k.status_risiko)}<b>${k.status_risiko}</b>${k.skor_risiko == null ? "" : `, skor ${k.skor_risiko} dari 100`}</p>
       ${poin.map(([n, v, p, m]) => `<div class="poin"><span>${n}: ${v}</span><span class="redup">${p} dari ${m}</span>
         <div class="batang"><i style="width:${p / m * 100}%"></i></div></div>`).join("")}
-      <p class="saran">${aman(k.saran_tindakan)}.</p>`;
+      <p class="saran">${aman(k.saran_tindakan)}.</p>${belumMasuk && jumlahBaru[id]
+        ? `<p class="saran">${jumlahBaru[id] >= 10 ? "⚠️ " : ""}<b>${jumlahBaru[id]} titik panas baru hari ini</b>, belum masuk skor.</p>` : ""}`;
   }
   function tampil() {
     const q = el("cari").value.trim().toLowerCase();
