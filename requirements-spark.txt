@@ -2,3 +2,5 @@ pyspark==4.1.*
 pandas<3
 pyarrow
 shapely==2.2.0
+omfiles
+requests
