@@ -12,6 +12,16 @@ models:
                 to: ref('dim_kabupaten')
                 field: kabupaten_id
 
+  - name: fct_prakiraan_hujan
+    columns:
+      - name: kabupaten_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_kabupaten')
+                field: kabupaten_id
+
   - name: mart_risiko_harian
     columns:
       - name: status_risiko

@@ -25,7 +25,8 @@ p { margin:0; }
 .titik { display:inline-block; width:12px; height:12px; border-radius:50%; margin:0 4px 0 10px; vertical-align:-1px; background:#191919; border:2px solid #fff; box-shadow:0 0 0 1px var(--redup); }
 .Tinggi { background:var(--tinggi); } .Sedang { background:var(--sedang); color:#0b0b0b; }
 .Rendah { background:var(--rendah); } .Data { background:var(--kosong); color:#0b0b0b; }
-.isi { display:grid; grid-template-columns:minmax(0,1fr) 370px; gap:16px; }
+.isi { display:grid; grid-template-columns:minmax(0,1fr) 370px; gap:16px; grid-template-rows:auto 1fr; }
+.isi > :nth-child(2) { grid-row:1/3; grid-column:2; }
 #peta { height:600px; background:var(--laut); border:1px solid var(--garis); border-radius:8px; }
 .kartu { background:var(--kartu); border:1px solid var(--garis); border-radius:8px; padding:16px; margin-bottom:16px; }
 .poin { display:grid; grid-template-columns:1fr auto; gap:2px 10px; margin-top:10px; }
@@ -58,6 +59,33 @@ footer { margin-top:8px; font-size:13px; }
 .baru { background:none; border-color:var(--teks); box-shadow:none; }
 .leaflet-control-layers input { width:auto; margin:0 7px 0 0; padding:0; vertical-align:-1px; }
 .leaflet-control-layers { background:var(--kartu) !important; color:var(--teks) !important; }
+#riwayat { align-self:start; }
+@media (max-width:860px) { .isi > :nth-child(2) { grid-row:auto; grid-column:auto; } }
+#riwayat .atas { align-items:baseline; margin-bottom:6px; }
+#riwayat .atas > * { flex:0 1 auto; }
+#riwayat td, #riwayat th { padding:11px 14px 11px 0; vertical-align:top; text-align:left; font-variant-numeric:tabular-nums; }
+#riwayat td:last-child, #riwayat th:last-child { text-align:right; padding-right:0; }
+#riwayat td:nth-child(1), #riwayat td:nth-child(2) { white-space:nowrap; }
+#riwayat tr.lama td { color:var(--redup); }
+#riwayat tr.ada td:nth-child(3) > span { font-weight:600; }
+.lencana { display:inline-block; padding:1px 9px; border-radius:99px; font-size:13px; white-space:nowrap; border:1px solid var(--garis); }
+.ada .lencana { background:var(--teks); color:var(--bg); border-color:var(--teks); font-weight:600; }
+#riwayat button { all:unset; cursor:pointer; text-decoration:underline; }
+#riwayat button:focus-visible { outline:2px solid; outline-offset:2px; }
+#riwayat [hidden] { display:none; }
+@media (max-width:560px) {
+  #riwayat thead { display:none; }
+  #riwayat tr { display:grid; grid-template-columns:1fr auto; gap:2px 12px; padding:12px 0; border-top:1px solid var(--garis); }
+  #riwayat td, #riwayat td:last-child { border:0; padding:0; }
+  #riwayat td:nth-child(5) { order:-1; grid-column:2; } #riwayat td:nth-child(1) { order:-2; }
+  #riwayat td:nth-child(2), #riwayat td:nth-child(3), #riwayat td:nth-child(4) { grid-column:1/3; }
+  #riwayat td:nth-child(4) { color:var(--redup); }
+}
+.hujan { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:8px; }
+.hujan div { border:1px solid var(--garis); border-radius:6px; padding:7px 9px; }
+.hujan b, .hujan span { display:block; }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background:var(--kartu); color:var(--teks); }
+.leaflet-popup-content { font-size:14px; line-height:1.5; } .leaflet-container .leaflet-popup-content a { color:inherit; font-weight:600; }
 </style>
 </head>
 <body>
@@ -81,6 +109,10 @@ footer { margin-top:8px; font-size:13px; }
       <table><thead><tr><th>Kabupaten</th><th>Skor</th></tr></thead><tbody id="daftar"></tbody></table>
     </section>
   </div>
+  <section class="kartu" id="riwayat" hidden>
+    <div class="atas"><h2>Riwayat data masuk</h2><button id="semua" hidden></button></div>
+    <table><thead><tr><th>Waktu masuk</th><th>Data</th><th>Yang didapat</th><th>Waktu data</th><th>Status</th></tr></thead><tbody id="baris"></tbody></table>
+  </section>
 </div>
 <footer class="redup">
   Skor diperbarui sekitar 05.30 dan 17.00 WIB. Titik panas hari ini dicek tiap jam, tapi satelit hanya lewat sekitar dua kali sehari, jadi peta ini bukan alarm kebakaran.<br>
@@ -110,10 +142,10 @@ const ambilHasil = nama => location.hostname === "localhost"
   ? ambil("hasil/" + nama) : ambil(DATA + nama).catch(() => ambil("hasil/" + nama));
 
 async function mulai() {
-  const [data, bentuk, cek] = await Promise.all([ambilHasil("risiko.json"), ambil("hasil/peta.geojson"),
-    ambilHasil("titik_hari_ini.json").catch(() => null)]);
+  const [data, bentuk, cek, riwayat] = await Promise.all([ambilHasil("risiko.json"), ambil("hasil/peta.geojson"),
+    ambilHasil("titik_hari_ini.json").catch(() => null), ambilHasil("riwayat.json").catch(() => [])]);
   const kini = new Date().toLocaleDateString("en-CA", { timeZone:"Asia/Jakarta" });
-  const baru = cek && cek.tanggal === kini ? cek.titik_panas : [], belumMasuk = data.tanggal !== kini;
+  const baru = cek && cek.tanggal === kini ? cek.titik_panas.filter(t => (t.tanggal || kini) === kini) : [], belumMasuk = data.tanggal !== kini;
   const jumlahBaru = {}; baru.forEach(t => jumlahBaru[t.kabupaten_id] = (jumlahBaru[t.kabupaten_id] || 0) + 1);
   const semua = data.kabupaten, cari = Object.fromEntries(semua.map(k => [k.kabupaten_id, k]));
   const hari = (t, tambahan) => new Date(t + "T00:00").toLocaleDateString("id-ID", { day:"numeric", month:"long", year:"numeric", ...tambahan });
@@ -137,14 +169,15 @@ async function mulai() {
   peta.fitBounds(wilayah.getBounds(), { padding:[8, 8] });
   const lapisTitik = (titik, garis, tebal, kata) => L.layerGroup(titik.map(t => L.circleMarker([t.latitude, t.longitude],
     { pane:"titik", radius:api(t.kekuatan_mw)[1], color:garis, weight:tebal, fillColor:api(t.kekuatan_mw)[0], fillOpacity:1 })
-    .bindTooltip(`Titik panas ${kata} pukul ${t.jam.replace(":", ".")} WIB, ${angka(t.kekuatan_mw)} MW`))).addTo(peta);
+    .bindTooltip(`Titik panas ${kata} pukul ${t.jam.replace(":", ".")} WIB, ${angka(t.kekuatan_mw)} MW. Klik untuk rute.`)
+    .bindPopup(`<b>Titik panas, ${angka(t.kekuatan_mw)} MW</b><br>Terlihat satelit ${kata}, ${t.jam.replace(":", ".")} WIB<br>${t.latitude.toFixed(4)}, ${t.longitude.toFixed(4)}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${t.latitude},${t.longitude}" target="_blank" rel="noopener">Buka rute di Google Maps</a>`)));
   const pendek = hari(data.tanggal, { month:"short", year:undefined });
   if (cek && cek.tanggal === kini) {
     const pilihan = {};
-    if (belumMasuk) pilihan[`Titik ${pendek} (dasar skor)`] = lapisTitik(data.titik_panas, "#fff", 1.5, pendek);
-    pilihan["Titik hari ini"] = lapisTitik(baru, warna0("--teks"), 2.5, "hari ini");
+    if (belumMasuk) pilihan[`Titik ${pendek} (dasar skor)`] = lapisTitik(data.titik_panas, "#fff", 1.5, pendek).addTo(peta);
+    pilihan["Titik hari ini"] = lapisTitik(baru, warna0("--teks"), 2.5, "hari ini").addTo(peta);
     L.control.layers(null, pilihan, { collapsed:false, position:"bottomleft" }).addTo(peta);
-  } else lapisTitik(data.titik_panas, "#fff", 1.5, pendek);
+  } else lapisTitik(data.titik_panas, "#fff", 1.5, pendek).addTo(peta);
   if (cek) {
     const banyak = belumMasuk ? Object.entries(jumlahBaru).filter(([id, n]) => n >= 10 && cari[id]).sort((a, b) => b[1] - a[1]) : [];
     const jam = cek.dicek.slice(11, 16).replace(":", ".");
@@ -165,13 +198,52 @@ async function mulai() {
       ["Api terkuat", angka(k.kekuatan_maks_mw) + " MW", k.poin_kekuatan, 20],
       ["Hari tanpa hujan", angka(k.hari_tanpa_hujan), k.poin_kering, 30],
       ["Asap (PM2.5)", angka(k.pm25_rata) + (k.pm25_rata == null ? "" : " µg/m³"), k.poin_asap, 10]];
+    const ramalan = (k.prakiraan_hujan || []).filter(h => h.tanggal > kini);
     el("detail").innerHTML = `<h2>${aman(k.nama_kabupaten)}, ${aman(k.nama_provinsi)}</h2>
       <p>${tanda(k.status_risiko)}<b>${k.status_risiko}</b>${k.skor_risiko == null ? "" : `, skor ${k.skor_risiko} dari 100`}</p>
       ${poin.map(([n, v, p, m]) => `<div class="poin"><span>${n}: ${v}</span><span class="redup">${p} dari ${m}</span>
         <div class="batang"><i style="width:${p / m * 100}%"></i></div></div>`).join("")}
-      <p class="saran">${aman(k.saran_tindakan)}.</p>${belumMasuk && jumlahBaru[id]
+      <p class="saran">${aman(k.saran_tindakan)}.</p>${ramalan.length ? `<div class="saran">Prakiraan hujan
+        <div class="hujan">${ramalan.map(h => `<div><span class="redup">${hari(h.tanggal, { weekday:"short", month:undefined, year:undefined }).replace(",", "")}</span><b>${h.hujan_mm == null ? "?" : angka(h.hujan_mm) + " mm"}</b><span class="redup">${sebutan(h.hujan_mm)}</span></div>`).join("")}</div>
+        <p class="redup" style="margin-top:8px; font-size:13px">Hanya informasi, belum masuk skor.</p></div>` : ""}${belumMasuk && jumlahBaru[id]
         ? `<p class="saran">${jumlahBaru[id] >= 10 ? "⚠️ " : ""}<b>${jumlahBaru[id]} titik panas baru hari ini</b>, belum masuk skor.</p>` : ""}`;
   }
+  const sebutan = mm => mm == null ? "tidak ada data" : mm < 1 ? "kering" : mm < 20 ? "ringan" : mm < 50 ? "sedang" : "lebat";
+
+  let sorotan = null, disorot = null, buka = false;
+  peta.createPane("sorot").style.zIndex = 460;
+  function sorot(masuk) {
+    if (sorotan) sorotan.remove();
+    disorot = disorot === masuk ? null : masuk;
+    peta.getPane("titik").style.opacity = disorot ? 0.2 : 1;
+    if (disorot) {
+      sorotan = L.featureGroup(cek.titik_panas.filter(t => t.masuk === disorot).map(t => L.circleMarker([t.latitude, t.longitude],
+        { pane:"sorot", radius:10, color:warna0("--teks"), weight:3, fillColor:api(t.kekuatan_mw)[0], fillOpacity:1 })
+        .bindTooltip(`${aman(cari[t.kabupaten_id]?.nama_kabupaten || "")}, pukul ${t.jam.replace(":", ".")} WIB, ${angka(t.kekuatan_mw)} MW`))).addTo(peta);
+      peta.fitBounds(sorotan.getBounds(), { padding:[40, 40], maxZoom:7 });
+      el("peta").scrollIntoView({ block:"nearest" });
+    }
+    tabel();
+  }
+  function tabel() {
+    if (!riwayat.length) return;
+    const kemarin = new Date(Date.now() - 864e5).toLocaleDateString("en-CA", { timeZone:"Asia/Jakarta" });
+    const ada = new Set(cek ? cek.titik_panas.map(t => t.masuk) : []);
+    el("riwayat").hidden = false;
+    el("semua").hidden = riwayat.length <= 5;
+    el("semua").textContent = buka ? "Tampilkan 5 terakhir" : `Lihat semua (${riwayat.length})`;
+    el("baris").innerHTML = (buka ? riwayat : riwayat.slice(0, 5)).map(r => {
+      const t = r.masuk.slice(0, 10), h = t === kini ? "Hari ini" : t === kemarin ? "Kemarin" : hari(t, { month:"short", year:undefined });
+      return `<tr class="${r.baru ? "ada" : "lama"}"><td>${h}, ${r.masuk.slice(11, 16).replace(":", ".")}</td><td>${aman(r.data)}</td>
+        <td><span>${aman(r.hasil)}</span>${r.data === "Titik panas" && r.baru && ada.has(r.masuk)
+          ? `<br><button data-masuk="${aman(r.masuk)}">${disorot === r.masuk ? "Batal sorot" : "Sorot di peta"}</button>` : ""}</td>
+        <td>${aman(r.waktu_data)}</td><td><span class="lencana">${r.baru ? "Data baru" : "Tidak berubah"}</span></td></tr>`;
+    }).join("");
+  }
+  el("semua").onclick = () => { buka = !buka; tabel(); };
+  el("baris").onclick = e => { const m = e.target.dataset.masuk; if (m) sorot(m); };
+  tabel();
+
   function tampil() {
     const q = el("cari").value.trim().toLowerCase();
     const cocok = semua.filter(k => (k.nama_kabupaten + " " + k.nama_provinsi).toLowerCase().includes(q)).slice(0, 10);

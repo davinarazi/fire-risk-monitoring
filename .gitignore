@@ -8,3 +8,4 @@ __pycache__/
 dbt/target/
 dbt/.user.yml
 site/hasil/titik_hari_ini.json
+site/hasil/riwayat.json

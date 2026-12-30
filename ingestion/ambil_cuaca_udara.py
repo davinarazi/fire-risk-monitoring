@@ -1,7 +1,6 @@
 import csv
 import json
 import time
-import json
 import ssl
 from datetime import datetime
 from pathlib import Path
@@ -28,11 +27,13 @@ SUMBER = {
             "https://historical-forecast-api.open-meteo.com/v1/forecast",
             "https://api.open-meteo.com/v1/forecast",
         ],
-        {"daily": "precipitation_sum,temperature_2m_max", "past_days": 10},
+        {"daily": "precipitation_sum,temperature_2m_max", "past_days": 10, "forecast_days": 4},
     ),
 }
 
 log = get_logger("cuaca_udara")
+
+
 class SalamRingkas(requests.adapters.HTTPAdapter):
     def init_poolmanager(self, *args, **kwargs):
         ctx = ssl.create_default_context()
@@ -42,6 +43,7 @@ class SalamRingkas(requests.adapters.HTTPAdapter):
 
 sesi = requests.Session()
 sesi.mount("https://", SalamRingkas())
+
 
 def baca_kabupaten():
     file = BASE / "data" / "raw" / "batas_wilayah" / "kabupaten.csv"

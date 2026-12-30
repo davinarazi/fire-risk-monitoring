@@ -29,3 +29,4 @@ select
 from cuaca as c
 left join udara as u
     on c.kabupaten_id = u.kabupaten_id and c.tanggal = u.tanggal
+where c.tanggal <= current_date('Asia/Jakarta')
